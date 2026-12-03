@@ -1700,7 +1700,7 @@
     const rawText = document.getElementById('rawEquipments').value;
     tab.rawInput = rawText;
 
-    const matches = rawText.match(/[A-Za-z0-9]+/g) || [];
+    const matches = rawText.match(/\b[A-Za-z0-9]+\b/g) || [];
     const container = document.getElementById('dynamicLines');
     container.innerHTML = '';
 
@@ -2313,14 +2313,12 @@
   async function pasteFromExcelPrompt(type) {
     try {
       const text = await navigator.clipboard.readText();
-      if (!text || !text.includes('	')) {
+      if (!text || !text.includes('\t')) {
         showToast("Copiá primero las celdas desde tu Excel (Ctrl + C)", "warning");
         return;
       }
 
-      const rawRows = text.trim().split(/
-?
-/).map(row => row.split('	'));
+      const rawRows = text.trim().split(/\r?\n/).map(row => row.split('\t'));
 
       if (type === 'interior') {
         let newInterior = [];
@@ -2404,8 +2402,7 @@
       }
     });
 
-    navigator.clipboard.writeText(lines.join('
-'));
+    navigator.clipboard.writeText(lines.join('\n'));
     showToast("Reporte completo copiado", "success");
   }
 
@@ -2415,9 +2412,7 @@
   function cargarLogosABM(event) {
     const file = event.target.files[0];
     if (!file) return;
-    const lado = prompt("¿Dónde va esta imagen?
-1 = Izquierda (Logo mano/emblema)
-2 = Derecha (Logo Smartway)", "1");
+    const lado = prompt("¿Dónde va esta imagen?\n1 = Izquierda (Logo mano/emblema)\n2 = Derecha (Logo Smartway)", "1");
     const reader = new FileReader();
     reader.onload = function(e) {
       const dataUrl = e.target.result;
@@ -2500,7 +2495,7 @@
 
     if (tieneLimpiezaHabilitada(tab)) {
       const rawText = document.getElementById('rawEquipments').value || '';
-      const matches = rawText.match(/[A-Za-z0-9]+/g) || [];
+      const matches = rawText.match(/\b[A-Za-z0-9]+\b/g) || [];
       matches.forEach((item, index) => {
         const fullCode = `AR${tab.code}${item.toUpperCase()}`;
         if (tab.answers.limpEquipos === 'si') {
@@ -2529,8 +2524,7 @@
       }
     });
 
-    document.getElementById('abmDescripcion').innerText = lineasDoc.join('
-');
+    document.getElementById('abmDescripcion').innerText = lineasDoc.join('\n');
 
     // 5. Celdas individuales del ticket superior derecho (hasta 8 celdas)
     const soloDigitos = ticketPrincipal.replace(/\D/g, '').slice(0, 8);
