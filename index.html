@@ -779,6 +779,78 @@
       gap: 6px;
     }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ============================================================
+       FORMULARIO DE CIERRE ABM (SOLO VISIBLE AL IMPRIMIR / PDF)
+       ============================================================ */
+    #abmPrintSheet { display: none; }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #authView, #appView, #cmdPalette, #drawerOverlay, #sideDrawer, #toastContainer {
+        display: none !important;
+      }
+      #abmPrintSheet {
+        display: block !important;
+        width: 100%;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 9.5pt;
+        color: #000;
+      }
+      .abm-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      .abm-table td, .abm-table th {
+        border: 1px solid #000;
+        padding: 3px 5px;
+        vertical-align: middle;
+      }
+      .abm-header-title {
+        text-align: center;
+        font-weight: bold;
+        font-size: 10pt;
+        line-height: 1.3;
+      }
+      .abm-subbar {
+        background: #d9d9d9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        font-weight: bold;
+        font-size: 8.5pt;
+        text-align: center;
+      }
+      .abm-ticket-digit {
+        text-align: center;
+        font-weight: bold;
+        font-size: 10pt;
+        width: 22px;
+      }
+      .abm-desc-cell {
+        height: 430px;
+        vertical-align: top !important;
+        padding: 8px 10px !important;
+        font-size: 9pt;
+        line-height: 1.35;
+        white-space: pre-line;
+      }
+      .abm-sign-cell {
+        height: 95px;
+        vertical-align: bottom !important;
+        text-align: center;
+        font-size: 8pt;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+    }
   </style>
 </head>
 <body>
@@ -962,7 +1034,13 @@
     <div id="complexWorkspace" class="panel" style="display: none;">
       <div class="panel-header">
         <span class="panel-title" id="complexTitleDisplay">Complejo</span>
-        <button class="btn-primary" onclick="copyAll()">Copiar Reporte Completo</button>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <input type="file" id="abmLogoUpload" accept="image/*" style="display:none;" onchange="cargarLogosABM(event)">
+          <button class="btn-icon" onclick="document.getElementById('abmLogoUpload').click()" title="Cargar logo izquierdo o derecho en este navegador">🖼️ Logos PDF</button>
+          <input type="text" id="complexTechInput" placeholder="Técnico responsable..." style="width:165px; padding:4px 8px; font-size:0.8rem;" title="Se autocompleta según guardia o complejo">
+          <button class="btn-primary" style="background:#16a34a; border-color:#16a34a;" onclick="generarCierrePDF()">📄 Descargar Cierre PDF</button>
+          <button class="btn-primary" onclick="copyAll()">Copiar Reporte Completo</button>
+        </div>
       </div>
 
       <!-- CUESTIONARIO INTERACTIVO (WIZARD) -->
@@ -1038,6 +1116,89 @@
 
   <div id="toastContainer" class="toast-container"></div>
 
+  <!-- PLANTILLA DE IMPRESIÓN ABM (SOLO VISIBLE AL GENERAR PDF) -->
+  <div id="abmPrintSheet">
+    <table class="abm-table">
+      <tr>
+        <td colspan="4" style="text-align:center; border-right:none;">
+          <img id="abmLogoLeft" src="" alt="" style="max-height:48px; display:none; margin:0 auto;">
+        </td>
+        <td colspan="12" class="abm-header-title" style="border-left:none; border-right:none;">
+          ABM en Clientes – Anexo del Circuito de ABM<br>
+          NOTIFICACIÓN DE MANTENIMIENTO - ABM
+        </td>
+        <td colspan="6" style="text-align:center; border-left:none;">
+          <img id="abmLogoRight" src="" alt="Smartway" style="max-height:36px; display:none; margin:0 auto;">
+          <span id="abmLogoRightFallback" style="font-weight:900; font-size:14pt; letter-spacing:0.5px;">Smartway</span>
+        </td>
+      </tr>
+      <tr class="abm-subbar">
+        <td colspan="2" style="background:#fff !important;"></td>
+        <td>Día</td>
+        <td>Mes</td>
+        <td>Año</td>
+        <td colspan="4">Horas de Trabajo</td>
+        <td colspan="5" style="text-align:right; background:#fff !important;">Nro. De Ticket:</td>
+        <td class="abm-ticket-digit" id="abmTk0"></td>
+        <td class="abm-ticket-digit" id="abmTk1"></td>
+        <td class="abm-ticket-digit" id="abmTk2"></td>
+        <td class="abm-ticket-digit" id="abmTk3"></td>
+        <td class="abm-ticket-digit" id="abmTk4"></td>
+        <td class="abm-ticket-digit" id="abmTk5"></td>
+        <td class="abm-ticket-digit" id="abmTk6"></td>
+        <td class="abm-ticket-digit" id="abmTk7"></td>
+      </tr>
+      <tr>
+        <td colspan="2" style="font-weight:bold; text-align:center;">Inicio</td>
+        <td style="text-align:center;" id="abmDia"></td>
+        <td style="text-align:center;" id="abmMes"></td>
+        <td style="text-align:center;" id="abmAnio"></td>
+        <td colspan="4"></td>
+        <td colspan="5" style="text-align:right; font-weight:bold;">Responsable del ABM:</td>
+        <td colspan="8" id="abmResponsable"></td>
+      </tr>
+      <tr>
+        <td colspan="2" style="font-weight:bold; text-align:center;">Fin</td>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td colspan="4"></td>
+        <td colspan="13"></td>
+      </tr>
+      <tr class="abm-subbar">
+        <td colspan="22">Datos de Domicilio de Mantenimiento</td>
+      </tr>
+      <tr>
+        <td colspan="11"><strong>Cliente:</strong> <span id="abmCliente">Cinemark</span></td>
+        <td colspan="11"><strong>Dirección / Sucursal:</strong> <span id="abmSucursal"></span></td>
+      </tr>
+      <tr>
+        <td colspan="15"></td>
+        <td colspan="7"><strong>Nro. Remito:</strong></td>
+      </tr>
+      <tr class="abm-subbar">
+        <td colspan="22">Descripción de Tareas realizadas</td>
+      </tr>
+      <tr>
+        <td colspan="22" class="abm-desc-cell" id="abmDescripcion"></td>
+      </tr>
+      <tr>
+        <td colspan="11" class="abm-sign-cell">
+          _________________________________________<br>
+          <strong>FIRMA DEL TÉCNICO RESPONSABLE</strong><br><br>
+          ______ <span id="abmFirmaTecnico" style="font-weight:bold;"></span> ______<br>
+          ACLARACIÓN
+        </td>
+        <td colspan="11" class="abm-sign-cell">
+          _________________________________________<br>
+          <strong>FIRMA DEL CLIENTE</strong><br><br>
+          _________________________________________<br>
+          ACLARACIÓN
+        </td>
+      </tr>
+    </table>
+  </div>
+
 <script>
   function autoResizeTextarea(el) {
     if (!el) return;
@@ -1058,6 +1219,18 @@
     "2004": "Abasto", "2005": "Temperley", "2006": "Moreno", "2007": "Salta Hoyts",
     "2008": "Nuevo Centro", "2009": "Patio Olmos", "2010": "Rosario", "2013": "Salta Cinemark",
     "2014": "Neuquen", "2015": "Avellaneda", "2016": "Parque Brown"
+  };
+
+  // Técnicos fijos por complejo (completá los nombres que falten según tu equipo)
+  const tecnicosPorComplejo = {
+    "2008": "Sergio Izaguirre", // Nuevo Centro
+    "2009": "Sergio Izaguirre", // Patio Olmos
+    "0732": "", // Palmares
+    "0745": "", // Santa Fe
+    "2007": "", // Salta Hoyts
+    "2010": "", // Rosario
+    "2013": "", // Salta Cinemark
+    "2014": ""  // Neuquen
   };
 
   const preguntasWizard = [
@@ -1153,6 +1326,7 @@
   }
 
   async function checkSession() {
+    aplicarLogosGuardados();
     try {
       const { data } = await sbClient.auth.getSession();
       if (data && data.session) {
@@ -1356,6 +1530,20 @@
     });
   }
 
+  function resolverTecnicoComplejo(tab) {
+    const dayIdx = getCurrentDayIndex();
+    const nombreNorm = tab.name.toLowerCase();
+
+    if (dayIdx !== -1 && Array.isArray(rosterData)) {
+      const enGuardia = rosterData.find(t =>
+        (t.m[dayIdx] || '').toLowerCase().includes(nombreNorm) ||
+        (t.t[dayIdx] || '').toLowerCase().includes(nombreNorm)
+      );
+      if (enGuardia && enGuardia.name) return enGuardia.name;
+    }
+    return tecnicosPorComplejo[tab.code] || "";
+  }
+
   function selectTab(tabId) {
     currentTabId = tabId;
     renderTabs();
@@ -1375,6 +1563,8 @@
       renderRelevosView();
     } else {
       document.getElementById('complexTitleDisplay').innerText = `${tab.name} (${tab.code})`;
+      const techInput = document.getElementById('complexTechInput');
+      if (techInput) techInput.value = resolverTecnicoComplejo(tab);
       const rawEl = document.getElementById('rawEquipments');
       rawEl.value = tab.rawInput || "";
       autoResizeTextarea(rawEl);
@@ -1510,7 +1700,7 @@
     const rawText = document.getElementById('rawEquipments').value;
     tab.rawInput = rawText;
 
-    const matches = rawText.match(/\b[A-Za-z0-9]+\b/g) || [];
+    const matches = rawText.match(/[A-Za-z0-9]+/g) || [];
     const container = document.getElementById('dynamicLines');
     container.innerHTML = '';
 
@@ -2123,12 +2313,14 @@
   async function pasteFromExcelPrompt(type) {
     try {
       const text = await navigator.clipboard.readText();
-      if (!text || !text.includes('\t')) {
+      if (!text || !text.includes('	')) {
         showToast("Copiá primero las celdas desde tu Excel (Ctrl + C)", "warning");
         return;
       }
 
-      const rawRows = text.trim().split(/\r?\n/).map(row => row.split('\t'));
+      const rawRows = text.trim().split(/
+?
+/).map(row => row.split('	'));
 
       if (type === 'interior') {
         let newInterior = [];
@@ -2212,8 +2404,148 @@
       }
     });
 
-    navigator.clipboard.writeText(lines.join('\n'));
+    navigator.clipboard.writeText(lines.join('
+'));
     showToast("Reporte completo copiado", "success");
+  }
+
+  /* =====================================================================
+     GENERADOR DE CIERRE ABM EN PDF (FORMATO OFICIAL)
+  ===================================================================== */
+  function cargarLogosABM(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const lado = prompt("¿Dónde va esta imagen?
+1 = Izquierda (Logo mano/emblema)
+2 = Derecha (Logo Smartway)", "1");
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const dataUrl = e.target.result;
+      if (lado === "2") {
+        localStorage.setItem('abm_logo_right', dataUrl);
+      } else {
+        localStorage.setItem('abm_logo_left', dataUrl);
+      }
+      aplicarLogosGuardados();
+      showToast("Logo guardado localmente en este navegador", "success");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function aplicarLogosGuardados() {
+    const leftData = localStorage.getItem('abm_logo_left');
+    const rightData = localStorage.getItem('abm_logo_right');
+    const imgL = document.getElementById('abmLogoLeft');
+    const imgR = document.getElementById('abmLogoRight');
+    const fbR = document.getElementById('abmLogoRightFallback');
+
+    if (leftData && imgL) {
+      imgL.src = leftData;
+      imgL.style.display = 'block';
+    }
+    if (rightData && imgR) {
+      imgR.src = rightData;
+      imgR.style.display = 'block';
+      if (fbR) fbR.style.display = 'none';
+    }
+  }
+
+  function formatearNumTicket(raw) {
+    const limpio = (raw || '').trim().replace(/^#/, '');
+    if (!limpio) return '';
+    return `#${limpio}`;
+  }
+
+  function generarCierrePDF() {
+    const tab = activeTabs.find(t => t.id === currentTabId);
+    if (!tab || tab.code === "0000") return;
+
+    // 1. Fecha automática (Hoy)
+    const hoy = new Date();
+    const dd = String(hoy.getDate()).padStart(2, '0');
+    const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+    const yyyy = String(hoy.getFullYear());
+    document.getElementById('abmDia').innerText = dd;
+    document.getElementById('abmMes').innerText = mm;
+    document.getElementById('abmAnio').innerText = yyyy;
+
+    // 2. Cliente y Sucursal
+    const esHoyts = tab.name.toLowerCase().includes('hoyts');
+    document.getElementById('abmCliente').innerText = esHoyts ? 'Hoyts' : 'Cinemark';
+    document.getElementById('abmSucursal').innerText = tab.name.replace(/hoyts|cinemark/gi, '').trim();
+
+    // 3. Técnico responsable
+    const tecnico = (document.getElementById('complexTechInput')?.value || '').trim();
+    document.getElementById('abmFirmaTecnico').innerText = tecnico || '________________________';
+
+    // 4. Armado de líneas y detección del ticket principal (visita semanal)
+    let lineasDoc = [];
+    let ticketPrincipal = '';
+
+    preguntasWizard.forEach(p => {
+      if (!p.text) return;
+      if (tab.answers[p.id] === 'si') {
+        const rawTk = (tab.ticketsState[p.id] || '').trim();
+        const tkFmt = formatearNumTicket(rawTk);
+        if (p.id === 'visita' && rawTk) ticketPrincipal = rawTk;
+        if (!ticketPrincipal && rawTk) ticketPrincipal = rawTk;
+
+        const textoLinea = p.id === 'visita'
+          ? 'SW informa que se realizo la visita semanal'
+          : p.text;
+
+        lineasDoc.push(tkFmt ? `${tkFmt} ${textoLinea}` : textoLinea);
+      }
+    });
+
+    if (tieneLimpiezaHabilitada(tab)) {
+      const rawText = document.getElementById('rawEquipments').value || '';
+      const matches = rawText.match(/[A-Za-z0-9]+/g) || [];
+      matches.forEach((item, index) => {
+        const fullCode = `AR${tab.code}${item.toUpperCase()}`;
+        if (tab.answers.limpEquipos === 'si') {
+          const rawTk = (tab.ticketsState[`limp_eq_${index}`] || '').trim();
+          const tkFmt = formatearNumTicket(rawTk);
+          if (!ticketPrincipal && rawTk) ticketPrincipal = rawTk;
+          const txt = `SW informa que se realizo la limpieza del equipo ${fullCode}`;
+          lineasDoc.push(tkFmt ? `${tkFmt} ${txt}` : txt);
+        }
+        if (tab.answers.limpImpresoras === 'si') {
+          const rawTk = (tab.ticketsState[`limp_imp_${index}`] || '').trim();
+          const tkFmt = formatearNumTicket(rawTk);
+          if (!ticketPrincipal && rawTk) ticketPrincipal = rawTk;
+          const txt = `SW informa que se realizo la limpieza de la impresora del equipo ${fullCode}`;
+          lineasDoc.push(tkFmt ? `${tkFmt} ${txt}` : txt);
+        }
+      });
+    }
+
+    (tab.customLines || []).forEach(item => {
+      if (item.text && item.text.trim()) {
+        const rawTk = (item.ticket || '').trim();
+        const tkFmt = formatearNumTicket(rawTk);
+        if (!ticketPrincipal && rawTk) ticketPrincipal = rawTk;
+        lineasDoc.push(tkFmt ? `${tkFmt} ${item.text.trim()}` : item.text.trim());
+      }
+    });
+
+    document.getElementById('abmDescripcion').innerText = lineasDoc.join('
+');
+
+    // 5. Celdas individuales del ticket superior derecho (hasta 8 celdas)
+    const soloDigitos = ticketPrincipal.replace(/\D/g, '').slice(0, 8);
+    const celdas = soloDigitos.padEnd(8, ' ').split('');
+    for (let i = 0; i < 8; i++) {
+      const td = document.getElementById(`abmTk${i}`);
+      if (td) td.innerHTML = celdas[i] === ' ' ? '&nbsp;' : celdas[i];
+    }
+
+    // 6. Exportar a PDF con nombre automático
+    const yy = yyyy.slice(-2);
+    const tituloOriginal = document.title;
+    document.title = `${dd}-${mm}-${yy} ABM ${tab.name}`;
+    window.print();
+    document.title = tituloOriginal;
   }
 
   // COMMAND PALETTE LOGIC
@@ -2241,6 +2573,12 @@
       title: "Ir a Bitácora / Personal",
       badge: "Tab 0000",
       action: () => selectTab(noteTabId)
+    });
+
+    cmdCommands.push({
+      title: "Descargar Cierre PDF del complejo activo",
+      badge: "PDF",
+      action: () => generarCierrePDF()
     });
 
     cmdCommands.push({
